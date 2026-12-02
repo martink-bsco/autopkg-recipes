@@ -21,6 +21,7 @@
 
 import json
 import re
+import ssl
 import urllib.error
 import urllib.request
 
@@ -59,7 +60,13 @@ class OBSBOTURLProvider(Processor):
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=30) as response:
+            import certifi  # AutoPkg's Python ships without a system CA bundle
+
+            ctx = ssl.create_default_context(cafile=certifi.where())
+        except ImportError:
+            ctx = ssl.create_default_context()
+        try:
+            with urllib.request.urlopen(req, timeout=30, context=ctx) as response:
                 result = json.loads(response.read().decode("utf-8"))
         except (urllib.error.URLError, ValueError) as err:
             raise ProcessorError(f"Could not get authenticated URL: {err}") from err
